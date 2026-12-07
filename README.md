@@ -87,6 +87,26 @@ jupyter lab scripts/02_global_metacells.ipynb
 Then work down the table. Every step reads what the previous one wrote, and
 nothing outside `config/` needs editing between studies.
 
+## BD Rhapsody input
+
+The pipeline above expects Cell Ranger h5 files. Data from the BD Rhapsody
+pipeline usually arrives as one Seurat `.rds` per sample instead, which MC2
+cannot read. [`scripts/BD_Rhapsody/`](scripts/BD_Rhapsody/) holds a variant of
+steps 01 to 03 for that case: an extra R step (00) exports each `.rds` to a
+10x MTX folder, and the rest runs the same metacell and annotation code as the
+main pipeline.
+
+| Step | File | Lang | What it does |
+|:--|:--|:--|:--|
+| 00 | `scripts/BD_Rhapsody/00_export_rds.R` | R | Seurat `.rds` to 10x MTX, raw RNA counts only |
+| 01 | `scripts/BD_Rhapsody/01_preprocess.py` | Py | Load MTX folders, collapse duplicated genes, attach the design, merge, write QC |
+| 02 | `scripts/BD_Rhapsody/All_celltypes_MC_DAC_analysis.ipynb` | Py | Same as main step 02 |
+| 03 | `scripts/BD_Rhapsody/All_celltypes_MC_modules_scoring.Rmd` | R | Same as main step 03 |
+
+No V(D)J doublet filter, and the sample sheet and paths sit at the top of each
+script rather than in `config/`. Details and the parameters to retune in
+[scripts/BD_Rhapsody/README.md](scripts/BD_Rhapsody/README.md).
+
 ## Configuration
 
 No sample IDs and no absolute paths anywhere in `scripts/`. Four files hold the
