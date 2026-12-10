@@ -91,13 +91,22 @@ PERCENTILES = [0, 1, 5, 10, 25, 50, 75, 90, 95, 99]
 #------------------------------------------
 
 #3# Load each sample's raw counts (exported from the BD Rhapsody Seurat RDS)
+## BDR loads cells with numbers (e.g. 2144, 13476), not barcodes, which get read as integers, but needs to be strings like 10X barcodes are
 print("Loading datasets...")
 adatas = []
 for sample in sampleNames:
     mtx_path = f"{data_dir}/{sample}"
     print(f"  Loading {sample} from {mtx_path}")
-    # make_unique=False so duplicated genes are pooled in #5, as with read_10x_h5
-    adatas.append(sc.read_10x_mtx(mtx_path, var_names="gene_symbols", make_unique=False))
+    # read barcodes/features as strings 
+    adata = sc.read_mtx(f"{mtx_path}/matrix.mtx.gz").T
+    feats = pd.read_csv(f"{mtx_path}/features.tsv.gz", sep="\t", header=None, dtype=str)
+    bcs   = pd.read_csv(f"{mtx_path}/barcodes.tsv.gz", sep="\t", header=None, dtype=str)
+    adata.obs_names = bcs[0].values
+    adata.var_names = feats[1].values
+    adata.var["gene_ids"] = feats[0].values
+    adata.var["feature_types"] = feats[2].values
+    adata.X = sp.csr_matrix(adata.X)
+    adatas.append(adata)
 
 print("Datasets loaded successfully")
 
